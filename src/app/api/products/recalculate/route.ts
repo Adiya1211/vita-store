@@ -28,22 +28,21 @@ export async function POST() {
     return NextResponse.json({ error: "Ханш тохируулаагүй байна. Эхлээд ханш оруулна уу." }, { status: 400 });
   }
 
-  // Бүх бараа татах
-  const products = await prisma.product.findMany({
-    select: { id: true, costPrice: true, discountedPrice: true },
-  });
-
-  // Зарах үнэ = (хямдарсан үнэ × multiplier + addend) × ханш
-  const updates = products.map((p) => {
-    const dp = p.discountedPrice ?? p.costPrice / 2;
-    const newSellingPrice = Math.round((dp * multiplier + addend) * audToMnt);
-    return prisma.product.update({
-      where: { id: p.id },
-      data: { sellingPrice: newSellingPrice },
-    });
-  });
-
-  await prisma.$transaction(updates);
-
-  return NextResponse.json({ updated: products.length, rate: audToMnt });
+  // Зарах үнэ = round((хямдарсан үнэ ?? өртөг/2) × multiplier + addend) × ханш
+  // Нэг SQL query-ээр бүх барааг шинэчилнэ (олон statement-ийн transaction timeout-оос сэргийлж).
+  try {
+    const updated = await prisma.$executeRaw`
+      UPDATE "Product"
+      SET "sellingPrice" = ROUND(
+        (COALESCE("discountedPrice", "costPrice" / 2.0) * ${multiplier} + ${addend}) * ${audToMnt}
+      )
+    `;
+    return NextResponse.json({ updated, rate: audToMnt, multiplier, addend });
+  } catch (err) {
+    console.error("[recalculate] error:", err);
+    return NextResponse.json(
+      { error: "Дахин тооцоолоход алдаа гарлаа", detail: String(err) },
+      { status: 500 }
+    );
+  }
 }
