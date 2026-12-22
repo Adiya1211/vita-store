@@ -9,11 +9,19 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Гараар тохируулсан ханш татах
+  // Гараар тохируулсан ханш + томьёоны тохиргоо татах
   let audToMnt = 0;
+  let multiplier = 2;
+  let addend = 15;
   try {
-    const setting = await prisma.setting.findUnique({ where: { key: "exchange_rate" } });
-    if (setting) audToMnt = Number(setting.value);
+    const [rate, mult, add] = await Promise.all([
+      prisma.setting.findUnique({ where: { key: "exchange_rate" } }),
+      prisma.setting.findUnique({ where: { key: "price_multiplier" } }),
+      prisma.setting.findUnique({ where: { key: "price_addend" } }),
+    ]);
+    if (rate) audToMnt = Number(rate.value);
+    if (mult && Number(mult.value) > 0) multiplier = Number(mult.value);
+    if (add && !Number.isNaN(Number(add.value))) addend = Number(add.value);
   } catch { /* Setting хүснэгт байхгүй */ }
 
   if (!audToMnt || audToMnt <= 0) {
@@ -25,10 +33,10 @@ export async function POST() {
     select: { id: true, costPrice: true, discountedPrice: true },
   });
 
-  // Зарах үнэ = (хямдарсан үнэ × 2 + 15) × ханш
+  // Зарах үнэ = (хямдарсан үнэ × multiplier + addend) × ханш
   const updates = products.map((p) => {
     const dp = p.discountedPrice ?? p.costPrice / 2;
-    const newSellingPrice = Math.round((dp * 2 + 15) * audToMnt);
+    const newSellingPrice = Math.round((dp * multiplier + addend) * audToMnt);
     return prisma.product.update({
       where: { id: p.id },
       data: { sellingPrice: newSellingPrice },

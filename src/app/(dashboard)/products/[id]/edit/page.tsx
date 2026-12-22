@@ -52,12 +52,14 @@ const BASE_FIELD_META: Record<string, { type: string; placeholder?: string }> = 
   imageUrl: { type: "text", placeholder: "https://..." },
 };
 
-// Зарах үнэ = (хямдарсан үнэ × 2 + 15) × ханш
+// Зарах үнэ = (хямдарсан үнэ × multiplier + addend) × ханш
 // Ашиг    = зарах үнэ − хямдарсан үнэ × ханш
 function recalculate(
   data: Record<string, string>,
   rate: number,
-  trigger?: string
+  trigger?: string,
+  multiplier = 2,
+  addend = 15
 ): Record<string, string> {
   const next = { ...data };
   const costPrice = Number(next.costPrice) || 0;
@@ -77,7 +79,7 @@ function recalculate(
   if (trigger !== "sellingPrice" && rate > 0) {
     const dp = discountedPrice ?? (costPrice > 0 ? costPrice / 2 : 0);
     if (dp > 0) {
-      next.sellingPrice = Math.round((dp * 2 + 15) * rate).toString();
+      next.sellingPrice = Math.round((dp * multiplier + addend) * rate).toString();
     }
   }
 
@@ -103,6 +105,8 @@ export default function EditProductPage() {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [exchangeRate, setExchangeRate] = useState<number>(0);
   const [rateDate, setRateDate] = useState<string | null>(null);
+  const [multiplier, setMultiplier] = useState<number>(2);
+  const [addend, setAddend] = useState<number>(15);
 
   // Ханш татах
   useEffect(() => {
@@ -111,16 +115,18 @@ export default function EditProductPage() {
       .then((d) => {
         setExchangeRate(d.rate);
         setRateDate(d.date);
+        if (typeof d.multiplier === "number") setMultiplier(d.multiplier);
+        if (typeof d.addend === "number") setAddend(d.addend);
       });
   }, []);
 
   // Ханш ирэхэд зарах үнэ, ашгийг дахин бодох
   useEffect(() => {
     if (exchangeRate > 0 && !loading) {
-      setForm((prev) => recalculate(prev, exchangeRate));
+      setForm((prev) => recalculate(prev, exchangeRate, undefined, multiplier, addend));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exchangeRate]);
+  }, [exchangeRate, multiplier, addend]);
 
   useEffect(() => {
     Promise.all([
@@ -182,7 +188,7 @@ export default function EditProductPage() {
 
   function handleChange(key: string, value: string) {
     const resolved = key === "imageUrl" ? resolveImageUrl(value) : value;
-    setForm((prev) => recalculate({ ...prev, [key]: resolved }, exchangeRate, key));
+    setForm((prev) => recalculate({ ...prev, [key]: resolved }, exchangeRate, key, multiplier, addend));
   }
 
   async function handleSubmit(e: React.FormEvent) {

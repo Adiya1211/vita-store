@@ -11,6 +11,7 @@ import {
 import { Plus, Search, Pencil, Trash2, ArrowLeftRight, CheckCircle, Ship, Copy, ShoppingCart, RefreshCw, FileText, Download, X, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import BarcodeScanButton from "@/components/BarcodeScanButton";
 import ExchangeRateBadge from "@/components/ExchangeRateBadge";
+import PriceFormulaBadge from "@/components/PriceFormulaBadge";
 import BrochureCard from "@/components/BrochureCard";
 import { useRouter } from "next/navigation";
 import ImageGallery from "@/components/ImageGallery";
@@ -127,6 +128,8 @@ export default function ProductsPage() {
   const [exchangeRate, setExchangeRate] = useState<number>(0);
   const [rateDate, setRateDate] = useState<string | null>(null);
   const [rateSource, setRateSource] = useState<string | undefined>();
+  const [multiplier, setMultiplier] = useState<number>(2);
+  const [addend, setAddend] = useState<number>(15);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 50;
 
@@ -135,6 +138,8 @@ export default function ProductsPage() {
       setExchangeRate(d.rate);
       setRateDate(d.date);
       setRateSource(d.source);
+      if (typeof d.multiplier === "number") setMultiplier(d.multiplier);
+      if (typeof d.addend === "number") setAddend(d.addend);
     });
   }, []);
 
@@ -357,6 +362,14 @@ export default function ProductsPage() {
               source={rateSource}
               isAdmin={isAdmin}
               onRateChange={(r) => setExchangeRate(r)}
+            />
+          )}
+          {isAdmin && (
+            <PriceFormulaBadge
+              multiplier={multiplier}
+              addend={addend}
+              isAdmin={isAdmin}
+              onChange={(m, a) => { setMultiplier(m); setAddend(a); }}
             />
           )}
           {isAdmin && (

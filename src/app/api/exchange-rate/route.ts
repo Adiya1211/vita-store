@@ -3,7 +3,23 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+// Зарах үнийн томьёоны анхдагч утгууд: (хямдарсан үнэ × multiplier + addend) × ханш
+export const DEFAULT_MULTIPLIER = 2;
+export const DEFAULT_ADDEND = 15;
+
 export async function GET() {
+  // Томьёоны тохиргоог татах (тохируулаагүй бол анхдагч)
+  let multiplier = DEFAULT_MULTIPLIER;
+  let addend = DEFAULT_ADDEND;
+  try {
+    const [mult, add] = await Promise.all([
+      prisma.setting.findUnique({ where: { key: "price_multiplier" } }),
+      prisma.setting.findUnique({ where: { key: "price_addend" } }),
+    ]);
+    if (mult && Number(mult.value) > 0) multiplier = Number(mult.value);
+    if (add && !Number.isNaN(Number(add.value))) addend = Number(add.value);
+  } catch { /* Setting хүснэгт байхгүй */ }
+
   try {
     const setting = await prisma.setting.findUnique({ where: { key: "exchange_rate" } });
     if (setting) {
@@ -11,12 +27,14 @@ export async function GET() {
         rate: Number(setting.value),
         date: setting.updatedAt.toISOString().split("T")[0],
         source: "manual",
+        multiplier,
+        addend,
       });
     }
   } catch { /* Setting хүснэгт байхгүй */ }
 
   // Тохируулаагүй бол 0 буцаана
-  return NextResponse.json({ rate: 0, date: null, source: "none" });
+  return NextResponse.json({ rate: 0, date: null, source: "none", multiplier, addend });
 }
 
 async function ensureSettingTable() {
