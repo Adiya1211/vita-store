@@ -44,8 +44,8 @@ export async function GET() {
     isAdmin ? prisma.shipment.findMany({ select: { id: true, name: true, sentAt: true }, orderBy: { sentAt: "desc" } }) : Promise.resolve([]),
     isAdmin ? prisma.user.findMany({ where: { role: "STAFF", isActive: true }, select: { id: true, name: true } }) : Promise.resolve([]),
     isAdmin
-      ? prisma.sale.findMany({ select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true } })
-      : prisma.sale.findMany({ where: { soldById: session.user.id }, select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true } }),
+      ? prisma.sale.findMany({ select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true, product: { select: { discountedPrice: true, costPrice: true } } } })
+      : prisma.sale.findMany({ where: { soldById: session.user.id }, select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true, product: { select: { discountedPrice: true, costPrice: true } } } }),
     isAdmin
       ? prisma.sale.findMany({
           where: { soldAt: { gte: thirtyDaysAgo } },
@@ -111,6 +111,16 @@ export async function GET() {
     const uRevenue = uSales.reduce((sum: number, s: SaleItem) => sum + s.totalAmount, 0);
     const uBonus = uSales.reduce((sum: number, s: SaleItem) => sum + (s.bonus ?? 0), 0);
 
+    // Борлуулагчийн ашиг = (бодит зарагдсан дүн − өртөг × ханш) ÷ 2
+    // өртөг (A$) = хямдарсан үнэ ?? өртөг, ханшаар ₮ болгоно
+    const uSellerProfit = audToMnt > 0
+      ? uSales.reduce((sum: number, s: SaleItem) => {
+          const costAUD = s.product?.discountedPrice ?? s.product?.costPrice ?? 0;
+          const saleProfit = s.totalAmount - costAUD * audToMnt * s.quantity;
+          return sum + saleProfit / 2;
+        }, 0)
+      : 0;
+
     // Тоогоор (ширхэгээр) тооцно
     const uQuantity = uProducts.reduce((sum: number, p: ProductItem) => sum + p.quantity, 0);
     const uPending = uProducts
@@ -131,6 +141,7 @@ export async function GET() {
       salesCount: uSales.length,
       salesRevenue: uRevenue,
       salesBonus: uBonus,
+      sellerProfit: Math.round(uSellerProfit),
     };
   });
 
@@ -142,6 +153,7 @@ export async function GET() {
   const statsTotalProfit  = userStats.reduce((s, u) => s + u.totalProfit, 0);
   const statsTotalSales   = userStats.reduce((s, u) => s + u.salesCount, 0);
   const statsTotalRevenue = userStats.reduce((s, u) => s + u.salesRevenue, 0);
+  const statsTotalSellerProfit = userStats.reduce((s, u) => s + u.sellerProfit, 0);
 
   // Хуваарилаагүй бараа
   const unassigned = new Set(products.filter((p: ProductItem) => !p.assignedUserId).map(groupKey)).size;
@@ -186,6 +198,7 @@ export async function GET() {
     statsTotalProfit,
     statsTotalSales,
     statsTotalRevenue,
+    statsTotalSellerProfit,
     shipments,
     shipmentsCount: shipments.length,
     audToMnt,

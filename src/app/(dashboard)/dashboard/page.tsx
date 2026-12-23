@@ -23,7 +23,7 @@ import BarcodeScanButton from "@/components/BarcodeScanButton";
 /* ─── Types ─────────────────────────────────────────────── */
 interface UserStat {
   id: string; name: string; total: number; pending: number; approved: number;
-  totalValue: number; totalProfit: number; salesCount: number; salesRevenue: number; salesBonus: number;
+  totalValue: number; totalProfit: number; salesCount: number; salesRevenue: number; salesBonus: number; sellerProfit: number;
 }
 interface ShipmentInfo { id: string; name: string; sentAt: string; }
 interface DashboardData {
@@ -34,7 +34,7 @@ interface DashboardData {
   audToMnt: number;
   pendingQuantity: number; approvedQuantity: number;
   statsTotalQty: number; statsTotalPending: number; statsTotalApproved: number;
-  statsTotalValue: number; statsTotalProfit: number; statsTotalSales: number; statsTotalRevenue: number;
+  statsTotalValue: number; statsTotalProfit: number; statsTotalSales: number; statsTotalRevenue: number; statsTotalSellerProfit: number;
 }
 interface Product {
   id: string; sequenceNumber: number; status: "PENDING" | "APPROVED";
@@ -434,7 +434,7 @@ export default function DashboardPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b">
-                      {["Нэр","Нийт (ш)","Хүлээгдэж байна","Зөвшөөрсөн","Өртөг (A$)","Ашиг (₮)","Зарсан","Орлого (₮)"].map((h, i) => (
+                      {["Нэр","Нийт (ш)","Хүлээгдэж байна","Зөвшөөрсөн","Өртөг (A$)","Ашиг (₮)","Зарсан","Орлого (₮)","Борлуулагчийн ашиг (₮)"].map((h, i) => (
                         <th key={h} className={`px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide ${i === 0 ? "text-left" : "text-right"}`}>{h}</th>
                       ))}
                     </tr>
@@ -465,6 +465,9 @@ export default function DashboardPage() {
                         <td className="px-5 py-3.5 text-right font-mono text-green-600 font-medium">
                           {u.salesRevenue > 0 ? u.salesRevenue.toLocaleString("mn-MN") : <span className="text-gray-300">—</span>}
                         </td>
+                        <td className="px-5 py-3.5 text-right font-mono font-medium">
+                          {u.salesCount > 0 ? <span className={u.sellerProfit >= 0 ? "text-indigo-600" : "text-red-500"}>{u.sellerProfit.toLocaleString("mn-MN")}</span> : <span className="text-gray-300">—</span>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -478,6 +481,7 @@ export default function DashboardPage() {
                       <td className="px-5 py-3 text-right font-semibold font-mono"><span className={data.statsTotalProfit >= 0 ? "text-green-600" : "text-red-500"}>{data.statsTotalProfit.toLocaleString("mn-MN")}</span></td>
                       <td className="px-5 py-3 text-right font-semibold font-mono text-green-700">{data.statsTotalSales}</td>
                       <td className="px-5 py-3 text-right font-semibold font-mono text-green-700">{data.statsTotalRevenue.toLocaleString("mn-MN")}</td>
+                      <td className="px-5 py-3 text-right font-semibold font-mono"><span className={data.statsTotalSellerProfit >= 0 ? "text-indigo-600" : "text-red-500"}>{data.statsTotalSellerProfit.toLocaleString("mn-MN")}</span></td>
                     </tr>
                   </tfoot>
                 </table>
