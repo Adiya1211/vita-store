@@ -35,6 +35,7 @@ interface DashboardData {
   pendingQuantity: number; approvedQuantity: number;
   statsTotalQty: number; statsTotalPending: number; statsTotalApproved: number;
   statsTotalValue: number; statsTotalProfit: number; statsTotalSales: number; statsTotalRevenue: number; statsTotalSellerProfit: number;
+  sellerProfit: number;
 }
 interface Product {
   id: string; sequenceNumber: number; status: "PENDING" | "APPROVED";
@@ -336,6 +337,10 @@ export default function DashboardPage() {
             value={`${data.totalSalesCount}ш`}
             sub={`Нийт орлого ₮${data.totalRevenue.toLocaleString("mn-MN")}`}
             color="bg-green-500" href="/sales" />
+          <StatCard icon={TrendingUp} label="Миний ашиг"
+            value={`₮${data.sellerProfit.toLocaleString("mn-MN")}`}
+            sub="Зарсан барааны ашгийн 50%"
+            color={data.sellerProfit >= 0 ? "bg-indigo-500" : "bg-red-500"} href="/sales" />
           <StatCard icon={Banknote} label="Зээлийн борлуулалт"
             value={`${data.creditCount}ш`}
             sub={data.creditCount > 0 ? `₮${data.creditAmount.toLocaleString("mn-MN")} төлөгдөөгүй` : "Зээл байхгүй"}

@@ -96,6 +96,15 @@ export async function GET() {
   const creditCount = creditSales.length;
   const creditAmount = creditSales.reduce((s: number, sale: SaleItem) => s + sale.totalAmount, 0);
 
+  // Борлуулагчийн ашиг (нэвтэрсэн хүний хувьд өөрийнх, админд нийт)
+  // = (бодит зарагдсан дүн − өртөг × ханш) ÷ 2
+  const sellerProfit = audToMnt > 0
+    ? Math.round(sales.reduce((sum: number, s: SaleItem) => {
+        const costAUD = s.product?.discountedPrice ?? s.product?.costPrice ?? 0;
+        return sum + (s.totalAmount - costAUD * audToMnt * s.quantity) / 2;
+      }, 0))
+    : 0;
+
   // Борлуулагч тус бүрийн статистик
   const userStats = users.map((u: UserItem) => {
     const uProducts = products.filter((p: ProductItem) => p.assignedUserId === u.id);
@@ -199,6 +208,7 @@ export async function GET() {
     statsTotalSales,
     statsTotalRevenue,
     statsTotalSellerProfit,
+    sellerProfit,
     shipments,
     shipmentsCount: shipments.length,
     audToMnt,
