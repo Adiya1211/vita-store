@@ -50,10 +50,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // Send notification to staff
   const notifTitle =
-    action === "approve" ? "Шилжүүлэлт зөвшөөрөгдлөө" : "Шилжүүлэлт татгаалагдлаа";
+    action === "approve" ? "🎉 Баяр хүргэе! Шилжүүлэлт зөвшөөрөгдлөө" : "Шилжүүлэлт татгаалагдлаа";
   const notifBody =
     action === "approve"
-      ? `Таны ₮${payment.amount.toLocaleString()} шилжүүлэлт зөвшөөрөгдлөө`
+      ? (newProfit > 0
+          ? `🎊 Таны ₮${payment.amount.toLocaleString()} шилжүүлэлт зөвшөөрөгдөж, ₮${newProfit.toLocaleString()} ашиг тань олгогдлоо. Баяр хүргэе, сайн ажиллаа! 💪`
+          : `✅ Таны ₮${payment.amount.toLocaleString()} шилжүүлэлт зөвшөөрөгдлөө. Баярлалаа! 🙌`)
       : `Таны ₮${payment.amount.toLocaleString()} шилжүүлэлт татгаалагдлаа${rejectionNote ? `: ${rejectionNote}` : ""}`;
 
   await prisma.notification.create({

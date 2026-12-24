@@ -180,6 +180,23 @@ export default function StaffPaymentsPage() {
         </Button>
       </div>
 
+      {/* Баярын banner — олгогдсон ашиг */}
+      {!loading && settledProfit > 0 && (
+        <div className="relative overflow-hidden rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-violet-50 to-pink-50 px-5 py-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="text-3xl">🎉</div>
+            <div>
+              <p className="text-sm font-bold text-indigo-900">Баяр хүргэе! Сайн ажиллаа 💪</p>
+              <p className="text-sm text-indigo-700 mt-0.5">
+                Та өнөөг хүртэл нийт{" "}
+                <span className="font-bold">₮{settledProfit.toLocaleString("mn-MN")}</span>{" "}
+                ашиг авсан байна. 🙌
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Balance cards */}
       <div className="grid grid-cols-2 gap-4">
         <StatCard
