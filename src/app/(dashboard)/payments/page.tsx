@@ -145,7 +145,7 @@ export default function StaffPaymentsPage() {
     if (!X || X <= 0) { setError("Шилжүүлэх дүн оруулна уу"); return; }
     if (Y > X) { setError("Ашиг нь шилжүүлэх мөнгөнөөс их байж болохгүй"); return; }
     if (Y > outstandingProfit) { setError(`Ашиг үлдэгдэл ашгаас (₮${outstandingProfit.toLocaleString("mn-MN")}) их байна`); return; }
-    if (X + Y > outstanding) { setError(`Шилжүүлэх + ашиг нь үлдэгдэл орлогоос (₮${outstanding.toLocaleString("mn-MN")}) их байна`); return; }
+    // TODO: түр хассан — X + Y <= үлдэгдэл орлого шалгалт
 
     setSaving(true);
     const res = await fetch("/api/payments", {

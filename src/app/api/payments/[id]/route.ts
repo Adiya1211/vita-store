@@ -32,9 +32,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (Y > bal.availableProfit) {
       return NextResponse.json({ error: `Ашиг цугларсан ашгаас (₮${bal.availableProfit.toLocaleString()}) их байна` }, { status: 400 });
     }
-    if (X + Y > bal.availableMoney) {
-      return NextResponse.json({ error: `Шилжүүлэг + ашиг нь үлдэгдэл орлогоос (₮${bal.availableMoney.toLocaleString()}) их байна` }, { status: 400 });
-    }
+    // TODO: түр хассан — X + Y <= үлдэгдэл орлого шалгалт
+    // if (X + Y > bal.availableMoney) {
+    //   return NextResponse.json({ error: `Шилжүүлэг + ашиг нь үлдэгдэл орлогоос (₮${bal.availableMoney.toLocaleString()}) их байна` }, { status: 400 });
+    // }
     newProfit = Y;
   }
 
