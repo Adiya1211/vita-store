@@ -20,12 +20,16 @@ interface SummaryRow {
   transferred: number;
   pending: number;
   outstanding: number;
+  earnedProfit: number;
+  settledProfit: number;
+  outstandingProfit: number;
   lastPaymentAt: string | null;
 }
 
 interface Payment {
   id: string;
   amount: number;
+  profit: number;
   note: string | null;
   paidAt: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
@@ -69,7 +73,13 @@ function PaymentsTable({
   rejectingId,
   rejectNote,
   actionLoading,
-  onApprove,
+  approvingId,
+  approveProfit,
+  systemProfit,
+  onToggleApprove,
+  onApproveProfitChange,
+  onConfirmApprove,
+  onCancelApprove,
   onToggleReject,
   onRejectNoteChange,
   onConfirmReject,
@@ -79,7 +89,13 @@ function PaymentsTable({
   rejectingId: string | null;
   rejectNote: string;
   actionLoading: string | null;
-  onApprove: (id: string) => void;
+  approvingId: string | null;
+  approveProfit: string;
+  systemProfit: number;
+  onToggleApprove: (id: string) => void;
+  onApproveProfitChange: (v: string) => void;
+  onConfirmApprove: (id: string) => void;
+  onCancelApprove: () => void;
   onToggleReject: (id: string) => void;
   onRejectNoteChange: (note: string) => void;
   onConfirmReject: (id: string) => void;
@@ -100,7 +116,8 @@ function PaymentsTable({
           <TableRow className="bg-gray-50/50">
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">#</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Огноо</TableHead>
-            <TableHead className="text-xs font-semibold text-gray-500 uppercase">Дүн (₮)</TableHead>
+            <TableHead className="text-xs font-semibold text-gray-500 uppercase">Шилжүүлсэн (₮)</TableHead>
+            <TableHead className="text-xs font-semibold text-gray-500 uppercase">Авсан ашиг (₮)</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Тэмдэглэл</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Төлөв</TableHead>
           </TableRow>
@@ -116,6 +133,9 @@ function PaymentsTable({
                 <TableCell className="text-sm font-mono font-semibold text-green-700">
                   ₮{p.amount.toLocaleString("mn-MN")}
                 </TableCell>
+                <TableCell className="text-sm font-mono font-medium text-indigo-600">
+                  {p.profit ? `₮${p.profit.toLocaleString("mn-MN")}` : <span className="text-gray-300">—</span>}
+                </TableCell>
                 <TableCell className="text-sm text-gray-500">
                   {p.note || <span className="text-gray-300">—</span>}
                 </TableCell>
@@ -123,7 +143,7 @@ function PaymentsTable({
                   {p.status === "PENDING" ? (
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => onApprove(p.id)}
+                        onClick={() => onToggleApprove(p.id)}
                         disabled={actionLoading === p.id}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-green-500 hover:bg-green-600 text-white text-xs font-medium transition-colors disabled:opacity-50"
                       >
@@ -141,9 +161,49 @@ function PaymentsTable({
                   )}
                 </TableCell>
               </TableRow>
+              {approvingId === p.id && (
+                <TableRow key={`${p.id}-approve`} className="bg-green-50">
+                  <TableCell colSpan={6} className="py-3 px-5">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
+                        <span>Шилжүүлсэн: <b className="text-green-700">₮{p.amount.toLocaleString("mn-MN")}</b></span>
+                        <span>Борлуулагчийн ашиг: <b className="text-indigo-600">₮{p.profit.toLocaleString("mn-MN")}</b></span>
+                        <span>Системийн тооцоо: <b className="text-gray-700">₮{systemProfit.toLocaleString("mn-MN")}</b></span>
+                        {p.profit !== systemProfit && (
+                          <span className="text-red-600 font-medium">⚠ Зөрүү ₮{Math.abs(p.profit - systemProfit).toLocaleString("mn-MN")}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Label className="text-xs whitespace-nowrap">Олгох ашиг (₮):</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={approveProfit}
+                          onChange={(e) => onApproveProfitChange(e.target.value)}
+                          className="h-8 text-sm w-40 bg-white"
+                          autoFocus
+                        />
+                        <button
+                          onClick={() => onConfirmApprove(p.id)}
+                          disabled={actionLoading === p.id}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-medium transition-colors disabled:opacity-50"
+                        >
+                          <Check size={12} /> Зөвшөөрөх
+                        </button>
+                        <button
+                          onClick={onCancelApprove}
+                          className="px-2 py-1.5 rounded-lg border hover:bg-white text-gray-500 text-xs transition-colors"
+                        >
+                          Цуцлах
+                        </button>
+                      </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
               {rejectingId === p.id && (
                 <TableRow key={`${p.id}-reject`} className="bg-red-50">
-                  <TableCell colSpan={5} className="py-2 px-5">
+                  <TableCell colSpan={6} className="py-2 px-5">
                     <div className="flex items-center gap-2">
                       <Input
                         value={rejectNote}
@@ -196,6 +256,13 @@ export default function AdminPaymentsPage() {
   const [rejectNote, setRejectNote] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
+  // Approve inline state (ашиг олгох)
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approveProfit, setApproveProfit] = useState("");
+
+  // Admin create modal profit
+  const [profit, setProfit] = useState("");
+
   async function fetchData() {
     const [summaryRes, paymentsRes] = await Promise.all([
       fetch("/api/payments/summary"),
@@ -213,6 +280,7 @@ export default function AdminPaymentsPage() {
   function openModal(userId?: string) {
     setSelectedUserId(userId || "");
     setAmount("");
+    setProfit("");
     setNote("");
     setPaidAt(new Date().toISOString().split("T")[0]);
     setError("");
@@ -228,7 +296,7 @@ export default function AdminPaymentsPage() {
     const res = await fetch("/api/payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fromUserId: selectedUserId, amount: Number(amount), note: note || null, paidAt }),
+      body: JSON.stringify({ fromUserId: selectedUserId, amount: Number(amount), profit: Math.max(0, Number(profit) || 0), note: note || null, paidAt }),
     });
     setSaving(false);
 
@@ -251,17 +319,33 @@ export default function AdminPaymentsPage() {
       body: JSON.stringify({
         action,
         rejectionNote: action === "reject" ? rejectNote : undefined,
+        profit: action === "approve" ? Math.max(0, Number(approveProfit) || 0) : undefined,
       }),
     });
     setActionLoading(null);
 
     if (res.ok) {
-      toast.success(action === "approve" ? "Зөвшөөрлөө" : "Татгаалагдлаа");
+      toast.success(action === "approve" ? "Зөвшөөрч ашиг олголоо" : "Татгаалагдлаа");
       setRejectingId(null);
       setRejectNote("");
+      setApprovingId(null);
+      setApproveProfit("");
       fetchData();
     } else {
-      toast.error("Алдаа гарлаа");
+      const d = await res.json().catch(() => ({}));
+      toast.error(d.error || "Алдаа гарлаа");
+    }
+  }
+
+  function toggleApprove(id: string) {
+    if (approvingId === id) {
+      setApprovingId(null);
+      setApproveProfit("");
+    } else {
+      const p = payments.find((x) => x.id === id);
+      setApprovingId(id);
+      setApproveProfit(String(p?.profit ?? 0)); // default: борлуулагчийн бичсэн ашиг
+      setRejectingId(null);
     }
   }
 
@@ -272,6 +356,7 @@ export default function AdminPaymentsPage() {
     } else {
       setRejectingId(id);
       setRejectNote("");
+      setApprovingId(null);
     }
   }
 
@@ -287,6 +372,8 @@ export default function AdminPaymentsPage() {
   const totalTransferred = summary.reduce((s, r) => s + r.transferred, 0);
   const totalPending     = summary.reduce((s, r) => s + r.pending, 0);
   const totalOutstanding = summary.reduce((s, r) => s + r.outstanding, 0);
+  const totalSettledProfit     = summary.reduce((s, r) => s + (r.settledProfit ?? 0), 0);
+  const totalOutstandingProfit = summary.reduce((s, r) => s + (r.outstandingProfit ?? 0), 0);
 
   return (
     <div className="space-y-6">
@@ -309,6 +396,8 @@ export default function AdminPaymentsPage() {
           <MetricCard label="Нийт шилжүүлсэн"    value={`₮${totalTransferred.toLocaleString("mn-MN")}`} color="text-green-600" />
           <MetricCard label="Хүлээгдэж байна"     value={`₮${totalPending.toLocaleString("mn-MN")}`}    color={totalPending > 0 ? "text-amber-500" : "text-gray-300"} />
           <MetricCard label="Нийт үлдэгдэл"       value={`₮${totalOutstanding.toLocaleString("mn-MN")}`} color={totalOutstanding > 0 ? "text-red-600" : "text-green-600"} />
+          <MetricCard label="Олгогдсон ашиг"      value={`₮${totalSettledProfit.toLocaleString("mn-MN")}`}     color="text-indigo-600" />
+          <MetricCard label="Үлдэгдэл ашиг"       value={`₮${totalOutstandingProfit.toLocaleString("mn-MN")}`} color={totalOutstandingProfit > 0 ? "text-emerald-600" : "text-gray-300"} />
         </div>
       )}
 
@@ -352,6 +441,8 @@ export default function AdminPaymentsPage() {
                   <MetricCard label="Шилжүүлсэн"       value={`₮${row.transferred.toLocaleString("mn-MN")}`} color="text-green-600" />
                   <MetricCard label="Хүлээгдэж байна"  value={`₮${row.pending.toLocaleString("mn-MN")}`}    color={row.pending > 0 ? "text-amber-500" : "text-gray-300"} />
                   <MetricCard label="Үлдэгдэл"         value={`₮${row.outstanding.toLocaleString("mn-MN")}`} color={row.outstanding > 0 ? "text-red-600" : "text-green-600"} />
+                  <MetricCard label="Олгогдсон ашиг"   value={`₮${(row.settledProfit ?? 0).toLocaleString("mn-MN")}`}     color="text-indigo-600" />
+                  <MetricCard label="Үлдэгдэл ашиг"    value={`₮${(row.outstandingProfit ?? 0).toLocaleString("mn-MN")}`} color={(row.outstandingProfit ?? 0) > 0 ? "text-emerald-600" : "text-gray-300"} />
                 </div>
 
                 {/* Per-staff payment table */}
@@ -360,7 +451,13 @@ export default function AdminPaymentsPage() {
                   rejectingId={rejectingId}
                   rejectNote={rejectNote}
                   actionLoading={actionLoading}
-                  onApprove={(id) => handleAction(id, "approve")}
+                  approvingId={approvingId}
+                  approveProfit={approveProfit}
+                  systemProfit={row.outstandingProfit ?? 0}
+                  onToggleApprove={toggleApprove}
+                  onApproveProfitChange={setApproveProfit}
+                  onConfirmApprove={(id) => handleAction(id, "approve")}
+                  onCancelApprove={() => { setApprovingId(null); setApproveProfit(""); }}
                   onToggleReject={toggleReject}
                   onRejectNoteChange={setRejectNote}
                   onConfirmReject={(id) => handleAction(id, "reject")}
@@ -400,14 +497,26 @@ export default function AdminPaymentsPage() {
               </select>
             </div>
 
-            {/* Дүн */}
+            {/* Шилжүүлэх дүн */}
             <div className="space-y-1">
-              <Label>Дүн (₮) <span className="text-red-500">*</span></Label>
+              <Label>Шилжүүлэх дүн (₮) <span className="text-red-500">*</span></Label>
               <Input
                 type="number"
                 min={1}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+
+            {/* Авах ашиг */}
+            <div className="space-y-1">
+              <Label>Авах ашиг (₮)</Label>
+              <Input
+                type="number"
+                min={0}
+                value={profit}
+                onChange={(e) => setProfit(e.target.value)}
                 placeholder="0"
               />
             </div>

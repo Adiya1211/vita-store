@@ -170,6 +170,7 @@ model Payment {
   fromUser      User          @relation(fields: [fromUserId], references: [id])
   fromUserId    String
   amount        Float
+  profit        Float         @default(0) // Энэ шилжүүлэгт борлуулагчийн авсан ашиг (Y)
   note          String?
   paidAt        DateTime      @default(now())
   createdAt     DateTime      @default(now())

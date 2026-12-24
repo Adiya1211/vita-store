@@ -16,6 +16,7 @@ import { Banknote, Plus, Check, X, Clock } from "lucide-react";
 interface Payment {
   id: string;
   amount: number;
+  profit: number;
   note: string | null;
   paidAt: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
@@ -26,6 +27,7 @@ interface Payment {
 interface Sale {
   totalAmount: number;
   paymentType: string;
+  sellerProfit?: number;
 }
 
 function StatCard({
@@ -84,6 +86,7 @@ export default function StaffPaymentsPage() {
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [amount, setAmount] = useState("");
+  const [profit, setProfit] = useState("");
   const [note, setNote] = useState("");
   const [paidAt, setPaidAt] = useState(new Date().toISOString().split("T")[0]);
   const [saving, setSaving] = useState(false);
@@ -103,37 +106,6 @@ export default function StaffPaymentsPage() {
     fetchData();
   }, []);
 
-  function openModal() {
-    setAmount("");
-    setNote("");
-    setPaidAt(new Date().toISOString().split("T")[0]);
-    setError("");
-    setModalOpen(true);
-  }
-
-  async function handleSubmit() {
-    setError("");
-    if (!amount || Number(amount) <= 0) { setError("Дүн оруулна уу"); return; }
-
-    setSaving(true);
-    const res = await fetch("/api/payments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: Number(amount), note: note || null, paidAt }),
-    });
-    setSaving(false);
-
-    if (res.ok) {
-      toast.success("Шилжүүлэлт бүртгэгдлээ. Админ зөвшөөрнө.");
-      setModalOpen(false);
-      fetchData();
-    } else {
-      const d = await res.json().catch(() => ({}));
-      setError(d.error || "Алдаа гарлаа");
-      toast.error(d.error || "Алдаа гарлаа");
-    }
-  }
-
   // Compute balance figures
   const collected = sales
     .filter((s) => s.paymentType === "PAID")
@@ -147,7 +119,52 @@ export default function StaffPaymentsPage() {
     .filter((p) => p.status === "PENDING")
     .reduce((sum, p) => sum + p.amount, 0);
 
-  const outstanding = collected - transferred;
+  // Ашиг: олдсон, олгогдсон (зөвшөөрсөн), үлдэгдэл
+  const earnedProfit = sales.reduce((sum, s) => sum + (s.sellerProfit ?? 0), 0);
+  const settledProfit = payments
+    .filter((p) => p.status === "APPROVED")
+    .reduce((sum, p) => sum + (p.profit ?? 0), 0);
+  const outstandingProfit = Math.max(0, earnedProfit - settledProfit);
+
+  // Үлдэгдэл орлого = цугларсан − (зөвшөөрсөн мөнгө + олгогдсон ашиг)
+  const outstanding = collected - transferred - settledProfit;
+
+  function openModal() {
+    setAmount("");
+    setProfit(String(outstandingProfit)); // default: бүх үлдэгдэл ашиг
+    setNote("");
+    setPaidAt(new Date().toISOString().split("T")[0]);
+    setError("");
+    setModalOpen(true);
+  }
+
+  async function handleSubmit() {
+    setError("");
+    const X = Number(amount);
+    const Y = Math.max(0, Number(profit) || 0);
+    if (!X || X <= 0) { setError("Шилжүүлэх дүн оруулна уу"); return; }
+    if (Y > X) { setError("Ашиг нь шилжүүлэх мөнгөнөөс их байж болохгүй"); return; }
+    if (Y > outstandingProfit) { setError(`Ашиг үлдэгдэл ашгаас (₮${outstandingProfit.toLocaleString("mn-MN")}) их байна`); return; }
+    if (X + Y > outstanding) { setError(`Шилжүүлэх + ашиг нь үлдэгдэл орлогоос (₮${outstanding.toLocaleString("mn-MN")}) их байна`); return; }
+
+    setSaving(true);
+    const res = await fetch("/api/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount: X, profit: Y, note: note || null, paidAt }),
+    });
+    setSaving(false);
+
+    if (res.ok) {
+      toast.success("Шилжүүлэлт бүртгэгдлээ. Админ зөвшөөрнө.");
+      setModalOpen(false);
+      fetchData();
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setError(d.error || "Алдаа гарлаа");
+      toast.error(d.error || "Алдаа гарлаа");
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -183,10 +200,22 @@ export default function StaffPaymentsPage() {
           sub="Админ зөвшөөрөх хүлээж байна"
         />
         <StatCard
-          label="Үлдэгдэл"
+          label="Үлдэгдэл орлого"
           value={loading ? "..." : `₮${outstanding.toLocaleString("mn-MN")}`}
           color={outstanding > 0 ? "bg-red-500" : "bg-green-500"}
           sub={outstanding > 0 ? "Шилжүүлэх шаардлагатай" : "Тооцоо дууссан"}
+        />
+        <StatCard
+          label="Олгогдсон ашиг"
+          value={loading ? "..." : `₮${settledProfit.toLocaleString("mn-MN")}`}
+          color="bg-indigo-500"
+          sub="Авсан нийт ашиг"
+        />
+        <StatCard
+          label="Үлдэгдэл ашиг"
+          value={loading ? "..." : `₮${outstandingProfit.toLocaleString("mn-MN")}`}
+          color={outstandingProfit > 0 ? "bg-emerald-500" : "bg-gray-400"}
+          sub="Авах боломжтой ашиг"
         />
       </div>
 
@@ -200,7 +229,8 @@ export default function StaffPaymentsPage() {
           <TableHeader>
             <TableRow className="bg-gray-50/50">
               <TableHead className="text-xs font-semibold text-gray-500 uppercase">Огноо</TableHead>
-              <TableHead className="text-xs font-semibold text-gray-500 uppercase">Дүн (₮)</TableHead>
+              <TableHead className="text-xs font-semibold text-gray-500 uppercase">Шилжүүлсэн (₮)</TableHead>
+              <TableHead className="text-xs font-semibold text-gray-500 uppercase">Авсан ашиг (₮)</TableHead>
               <TableHead className="text-xs font-semibold text-gray-500 uppercase">Тэмдэглэл</TableHead>
               <TableHead className="text-xs font-semibold text-gray-500 uppercase">Төлөв</TableHead>
             </TableRow>
@@ -208,11 +238,11 @@ export default function StaffPaymentsPage() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-10 text-gray-400">Уншиж байна...</TableCell>
+                <TableCell colSpan={5} className="text-center py-10 text-gray-400">Уншиж байна...</TableCell>
               </TableRow>
             ) : payments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-10 text-gray-400">
+                <TableCell colSpan={5} className="text-center py-10 text-gray-400">
                   Шилжүүлэлт бүртгэгдээгүй байна
                 </TableCell>
               </TableRow>
@@ -224,6 +254,9 @@ export default function StaffPaymentsPage() {
                   </TableCell>
                   <TableCell className="text-sm font-mono font-semibold text-green-700">
                     ₮{p.amount.toLocaleString("mn-MN")}
+                  </TableCell>
+                  <TableCell className="text-sm font-mono font-medium text-indigo-600">
+                    {p.profit ? `₮${p.profit.toLocaleString("mn-MN")}` : <span className="text-gray-300">—</span>}
                   </TableCell>
                   <TableCell className="text-sm text-gray-500">
                     {p.note || <span className="text-gray-300">—</span>}
@@ -253,9 +286,9 @@ export default function StaffPaymentsPage() {
               Таны шилжүүлэлт админд мэдэгдэгдэнэ. Зөвшөөрсний дараа тооцоонд орно.
             </p>
 
-            {/* Дүн */}
+            {/* Шилжүүлэх дүн */}
             <div className="space-y-1">
-              <Label>Дүн (₮) <span className="text-red-500">*</span></Label>
+              <Label>Шилжүүлэх дүн (₮) <span className="text-red-500">*</span></Label>
               <Input
                 type="number"
                 min={1}
@@ -263,6 +296,22 @@ export default function StaffPaymentsPage() {
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0"
               />
+              <p className="text-xs text-gray-400">Үлдэгдэл орлого: ₮{outstanding.toLocaleString("mn-MN")}</p>
+            </div>
+
+            {/* Авах ашиг */}
+            <div className="space-y-1">
+              <Label>Авах ашиг (₮)</Label>
+              <Input
+                type="number"
+                min={0}
+                value={profit}
+                onChange={(e) => setProfit(e.target.value)}
+                placeholder="0"
+              />
+              <p className="text-xs text-gray-400">
+                Үлдэгдэл ашиг: ₮{outstandingProfit.toLocaleString("mn-MN")} · шилжүүлэх дүнгээс ихгүй
+              </p>
             </div>
 
             {/* Тэмдэглэл */}
