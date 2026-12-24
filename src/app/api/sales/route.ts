@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity";
+import { getSettings, computeSellerProfit } from "@/lib/settings";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -11,16 +12,25 @@ export async function GET() {
   const isAdmin = session.user.role === "ADMIN";
   const where = isAdmin ? {} : { soldById: session.user.id };
 
-  const sales = await prisma.sale.findMany({
-    where,
-    include: {
-      product: { select: { id: true, brand: true, name: true, dosage: true, barcode: true } },
-      soldBy: { select: { id: true, name: true } },
-    },
-    orderBy: { soldAt: "desc" },
-  });
+  const [sales, settings] = await Promise.all([
+    prisma.sale.findMany({
+      where,
+      include: {
+        product: { select: { id: true, brand: true, name: true, dosage: true, barcode: true, discountedPrice: true, costPrice: true } },
+        soldBy: { select: { id: true, name: true } },
+      },
+      orderBy: { soldAt: "desc" },
+    }),
+    getSettings(),
+  ]);
 
-  return NextResponse.json(sales);
+  // Мөр бүрт борлуулагчийн ашгийг нэмж тооцно (нөхцөл хангаагүй бол 0)
+  const withProfit = sales.map((s) => ({
+    ...s,
+    sellerProfit: computeSellerProfit(s, settings),
+  }));
+
+  return NextResponse.json(withProfit);
 }
 
 export async function PATCH(req: NextRequest) {

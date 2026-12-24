@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, Eye, EyeOff, Trash2 } from "lucide-react";
+import FormulaSettings from "@/components/FormulaSettings";
 
 interface FieldConfig {
   id: string;
@@ -125,13 +126,18 @@ export default function AdminFieldsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold">Талбар тохируулга</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Бүртгэлийн формын талбаруудыг удирдах
-          </p>
-        </div>
+      <div className="mb-6">
+        <h1 className="text-xl font-semibold">Тохиргоо</h1>
+        <p className="text-sm text-gray-500 mt-0.5">
+          Ханш, үнэ болон ашгийн томьёо, бүртгэлийн формын талбарууд
+        </p>
+      </div>
+
+      {/* Ханш болон томьёонууд */}
+      <FormulaSettings />
+
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-base font-semibold text-gray-800">Бүртгэлийн формын талбарууд</h2>
         <Button onClick={() => setOpen(true)}>
           <Plus size={16} className="mr-1" />
           Талбар нэмэх

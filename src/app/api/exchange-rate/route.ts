@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { recalculateUnsoldSellingPrices } from "@/lib/settings";
 
 // Зарах үнийн томьёоны анхдагч утгууд: (хямдарсан үнэ × multiplier + addend) × ханш
 export const DEFAULT_MULTIPLIER = 2;
@@ -76,7 +77,15 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ ok: true, rate: rateNum });
+  // Ханш өөрчлөгдсөн тул зарагдаагүй бүх барааны зарах үнийг автоматаар шинэчилнэ
+  let recalculated = 0;
+  try {
+    recalculated = await recalculateUnsoldSellingPrices();
+  } catch (err) {
+    console.error("[exchange-rate] recalc error:", err);
+  }
+
+  return NextResponse.json({ ok: true, rate: rateNum, recalculated });
 }
 
 export async function DELETE() {

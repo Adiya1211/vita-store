@@ -20,6 +20,7 @@ interface Sale {
   note: string | null;
   customerName: string | null;
   soldAt: string;
+  sellerProfit: number;
   product: { id: string; brand: string; name: string; dosage: string | null; barcode: string | null };
   soldBy: { id: string; name: string };
 }
@@ -61,6 +62,7 @@ function SalesTable({ sales, updatingId, onMarkPaid }: {
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Нийт</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Бонус</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Төлбөр</TableHead>
+            <TableHead className="text-xs font-semibold text-gray-500 uppercase">Борлуулагчийн ашиг</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Тэмдэглэл</TableHead>
           </TableRow>
         </TableHeader>
@@ -114,6 +116,11 @@ function SalesTable({ sales, updatingId, onMarkPaid }: {
                     {updatingId === sale.id ? "..." : "Зээл"}
                   </button>
                 )}
+              </TableCell>
+              <TableCell className="text-sm font-mono font-medium">
+                {sale.sellerProfit > 0
+                  ? <span className="text-indigo-600">₮{sale.sellerProfit.toLocaleString("mn-MN")}</span>
+                  : <span className="text-gray-300">—</span>}
               </TableCell>
               <TableCell className="text-sm text-gray-500">
                 {sale.note || <span className="text-gray-300">—</span>}

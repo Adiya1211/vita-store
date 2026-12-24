@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_MULTIPLIER, DEFAULT_ADDEND } from "../exchange-rate/route";
+import { recalculateUnsoldSellingPrices } from "@/lib/settings";
 
 // Зарах үнийн томьёоны тохиргоо: (хямдарсан үнэ × multiplier + addend) × ханш
 // GET  → одоогийн multiplier, addend
@@ -47,5 +48,13 @@ export async function POST(req: NextRequest) {
     }),
   ]);
 
-  return NextResponse.json({ ok: true, multiplier: m, addend: a });
+  // Зарах үнийн томьёо өөрчлөгдсөн тул зарагдаагүй бараанд автоматаар шинэчилнэ
+  let recalculated = 0;
+  try {
+    recalculated = await recalculateUnsoldSellingPrices();
+  } catch (err) {
+    console.error("[price-formula] recalc error:", err);
+  }
+
+  return NextResponse.json({ ok: true, multiplier: m, addend: a, recalculated });
 }

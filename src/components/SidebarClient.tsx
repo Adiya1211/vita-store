@@ -28,7 +28,7 @@ const adminItems = [
   { href: "/admin/users", label: "Борлуулагчид", icon: Users },
   { href: "/admin/payments", label: "Төлбөр", icon: Banknote },
   { href: "/admin/logs", label: "Үйл ажиллагааны лог", icon: ScrollText },
-  { href: "/admin/fields", label: "Талбар тохируулга", icon: Settings },
+  { href: "/admin/fields", label: "Тохиргоо", icon: Settings },
 ];
 
 function SidebarContent({
