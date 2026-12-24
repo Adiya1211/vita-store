@@ -12,7 +12,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const userName: string = body.userName || "Номин";
+  const userName: string | undefined = body.userName;
+  const email: string | undefined = body.email;
 
   // Ханш, cutoff татах
   let audToMnt = 0;
@@ -25,9 +26,11 @@ export async function POST(req: NextRequest) {
   if (fromSetting?.value) sellerProfitFrom = fromSetting.value;
   const cutoff = new Date(`${sellerProfitFrom}T00:00:00+08:00`);
 
-  const user = await prisma.user.findFirst({ where: { name: userName } });
+  const user = await prisma.user.findFirst({
+    where: email ? { email } : { name: userName },
+  });
   if (!user) {
-    return NextResponse.json({ error: `Борлуулагч "${userName}" олдсонгүй` }, { status: 404 });
+    return NextResponse.json({ error: `Борлуулагч олдсонгүй (${email || userName})` }, { status: 404 });
   }
 
   const sales = await prisma.sale.findMany({
@@ -76,7 +79,8 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({
-    userName,
+    userName: user.name,
+    email: user.email,
     exchangeRate: audToMnt,
     cutoffDate: sellerProfitFrom,
     totalSales: sales.length,
