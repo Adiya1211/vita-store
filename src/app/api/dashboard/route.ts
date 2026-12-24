@@ -108,6 +108,8 @@ export async function GET() {
   // Борлуулагчийн ашиг = (бодит зарагдсан дүн − өртөг × ханш) ÷ 2
   // Зөвхөн cutoff огнооноос хойшхи ачааны бараа тооцогдоно.
   const saleSellerProfit = (s: SaleItem): number => {
+    // Зөвхөн төлбөр төлөгдсөн (PAID) борлуулалт дээр ашиг бодно
+    if (s.paymentType !== "PAID") return 0;
     const shipAt = s.product?.shipment?.sentAt;
     if (!shipAt || new Date(shipAt) < sellerProfitCutoff) return 0;
     const costAUD = s.product?.discountedPrice ?? s.product?.costPrice ?? 0;
