@@ -12,10 +12,19 @@ export async function GET() {
 
   // Зөвхөн гараар тохируулсан ханш ашиглана
   let audToMnt = 0;
+  // Борлуулагчийн ашиг энэ огнооноос хойшхи ачааны бараанаас эхэлж бодогдоно
+  let sellerProfitFrom = "2026-11-24";
   try {
-    const setting = await prisma.setting.findUnique({ where: { key: "exchange_rate" } });
-    if (setting) audToMnt = Number(setting.value);
+    const [rateSetting, fromSetting] = await Promise.all([
+      prisma.setting.findUnique({ where: { key: "exchange_rate" } }),
+      prisma.setting.findUnique({ where: { key: "seller_profit_from" } }),
+    ]);
+    if (rateSetting) audToMnt = Number(rateSetting.value);
+    if (fromSetting && fromSetting.value) sellerProfitFrom = fromSetting.value;
   } catch { /* Setting хүснэгт байхгүй бол 0 */ }
+
+  // Монгол цаг UTC+8-аар cutoff
+  const sellerProfitCutoff = new Date(`${sellerProfitFrom}T00:00:00+08:00`);
 
   // Сүүлийн 30 хоногийн борлуулалт (chart-д ашиглах)
   const thirtyDaysAgo = new Date();
@@ -44,8 +53,8 @@ export async function GET() {
     isAdmin ? prisma.shipment.findMany({ select: { id: true, name: true, sentAt: true }, orderBy: { sentAt: "desc" } }) : Promise.resolve([]),
     isAdmin ? prisma.user.findMany({ where: { role: "STAFF", isActive: true }, select: { id: true, name: true } }) : Promise.resolve([]),
     isAdmin
-      ? prisma.sale.findMany({ select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true, product: { select: { discountedPrice: true, costPrice: true } } } })
-      : prisma.sale.findMany({ where: { soldById: session.user.id }, select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true, product: { select: { discountedPrice: true, costPrice: true } } } }),
+      ? prisma.sale.findMany({ select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true, product: { select: { discountedPrice: true, costPrice: true, shipment: { select: { sentAt: true } } } } } })
+      : prisma.sale.findMany({ where: { soldById: session.user.id }, select: { soldById: true, totalAmount: true, bonus: true, paymentType: true, quantity: true, product: { select: { discountedPrice: true, costPrice: true, shipment: { select: { sentAt: true } } } } } }),
     isAdmin
       ? prisma.sale.findMany({
           where: { soldAt: { gte: thirtyDaysAgo } },
@@ -96,13 +105,17 @@ export async function GET() {
   const creditCount = creditSales.length;
   const creditAmount = creditSales.reduce((s: number, sale: SaleItem) => s + sale.totalAmount, 0);
 
-  // Борлуулагчийн ашиг (нэвтэрсэн хүний хувьд өөрийнх, админд нийт)
-  // = (бодит зарагдсан дүн − өртөг × ханш) ÷ 2
+  // Борлуулагчийн ашиг = (бодит зарагдсан дүн − өртөг × ханш) ÷ 2
+  // Зөвхөн cutoff огнооноос хойшхи ачааны бараа тооцогдоно.
+  const saleSellerProfit = (s: SaleItem): number => {
+    const shipAt = s.product?.shipment?.sentAt;
+    if (!shipAt || new Date(shipAt) < sellerProfitCutoff) return 0;
+    const costAUD = s.product?.discountedPrice ?? s.product?.costPrice ?? 0;
+    return (s.totalAmount - costAUD * audToMnt * s.quantity) / 2;
+  };
+
   const sellerProfit = audToMnt > 0
-    ? Math.round(sales.reduce((sum: number, s: SaleItem) => {
-        const costAUD = s.product?.discountedPrice ?? s.product?.costPrice ?? 0;
-        return sum + (s.totalAmount - costAUD * audToMnt * s.quantity) / 2;
-      }, 0))
+    ? Math.round(sales.reduce((sum: number, s: SaleItem) => sum + saleSellerProfit(s), 0))
     : 0;
 
   // Борлуулагч тус бүрийн статистик
@@ -120,14 +133,9 @@ export async function GET() {
     const uRevenue = uSales.reduce((sum: number, s: SaleItem) => sum + s.totalAmount, 0);
     const uBonus = uSales.reduce((sum: number, s: SaleItem) => sum + (s.bonus ?? 0), 0);
 
-    // Борлуулагчийн ашиг = (бодит зарагдсан дүн − өртөг × ханш) ÷ 2
-    // өртөг (A$) = хямдарсан үнэ ?? өртөг, ханшаар ₮ болгоно
+    // Борлуулагчийн ашиг — cutoff огнооноос хойшхи ачааны бараанаас эхэлнэ
     const uSellerProfit = audToMnt > 0
-      ? uSales.reduce((sum: number, s: SaleItem) => {
-          const costAUD = s.product?.discountedPrice ?? s.product?.costPrice ?? 0;
-          const saleProfit = s.totalAmount - costAUD * audToMnt * s.quantity;
-          return sum + saleProfit / 2;
-        }, 0)
+      ? uSales.reduce((sum: number, s: SaleItem) => sum + saleSellerProfit(s), 0)
       : 0;
 
     // Тоогоор (ширхэгээр) тооцно
