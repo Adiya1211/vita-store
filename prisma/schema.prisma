@@ -196,6 +196,18 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
+// Борлуулагчийн ашгийн томьёоны хувилбарууд. Борлуулалт бүр зарагдсан
+// үедээ (soldAt) идэвхтэй байсан хувилбараар бодогдоно.
+model ProfitFormulaVersion {
+  id            String   @id @default(cuid())
+  addend        Float    // Хямдарсан үнэ дээр нэмэх ($)
+  divisor       Float    // Хуваах тоо
+  effectiveFrom DateTime // Энэ огноо/цагаас хойшхи борлуулалтад үйлчилнэ
+  createdAt     DateTime @default(now())
+
+  @@index([effectiveFrom])
+}
+
 model BarcodeCache {
   id        String   @id @default(cuid())
   barcode   String   @unique

@@ -20,6 +20,7 @@ export default function FormulaSettings() {
   const [profitAddend, setProfitAddend] = useState("");
   const [divisor, setDivisor] = useState("");
   const [profitFrom, setProfitFrom] = useState("");
+  const [history, setHistory] = useState<{ addend: number; divisor: number; effectiveFrom: string }[]>([]);
 
   useEffect(() => {
     Promise.all([
@@ -33,6 +34,7 @@ export default function FormulaSettings() {
       setProfitAddend(String(profit.addend ?? 5));
       setDivisor(String(profit.divisor ?? 2));
       setProfitFrom(profit.from ?? "2026-12-12");
+      setHistory(profit.history ?? []);
       setLoading(false);
     });
   }, []);
@@ -71,8 +73,19 @@ export default function FormulaSettings() {
       body: JSON.stringify({ addend: a, divisor: d, from: profitFrom }),
     });
     setSaving(null);
-    if (res.ok) toast.success("Ашгийн томьёо хадгалагдлаа");
-    else toast.error("Алдаа гарлаа");
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      toast.success(
+        data.versioned
+          ? "Ашгийн томьёо хадгалагдлаа — одооноос хойшхи борлуулалтад шинэ томьёо үйлчилнэ"
+          : "Ашгийн томьёо хадгалагдлаа"
+      );
+      // Түүхийг шинэчлэх
+      const fresh = await fetch("/api/profit-formula").then((r) => r.json()).catch(() => null);
+      if (fresh?.history) setHistory(fresh.history);
+    } else {
+      toast.error("Алдаа гарлаа");
+    }
   }
 
   if (loading) return <div className="text-sm text-gray-400 mb-6">Тохиргоо ачааллаж байна...</div>;
@@ -130,9 +143,29 @@ export default function FormulaSettings() {
           <Label className="text-xs text-gray-500">Ашиг бодож эхлэх огноо</Label>
           <Input type="date" value={profitFrom} onChange={(e) => setProfitFrom(e.target.value)} />
         </div>
+        <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-2 py-1.5">
+          ⚠️ Томьёог өөрчлөхөд зөвхөн <b>өөрчилсөн цагаас хойш</b> зарагдах бараанд шинэ томьёо үйлчилнэ. Өмнөх борлуулалтууд хуучин томьёогоороо хэвээр.
+        </p>
         <Button size="sm" onClick={saveProfit} disabled={saving === "profit"} className="w-full">
           {saving === "profit" ? "Хадгалж байна..." : "Хадгалах"}
         </Button>
+
+        {history.length > 0 && (
+          <div className="pt-2 border-t">
+            <p className="text-xs font-semibold text-gray-500 mb-1.5">Томьёоны түүх</p>
+            <ul className="space-y-1">
+              {history.map((h, i) => (
+                <li key={i} className="text-xs text-gray-500 flex items-center justify-between gap-2">
+                  <span className="font-mono">a={h.addend}, b={h.divisor}</span>
+                  <span className="text-gray-400">
+                    {new Date(h.effectiveFrom).toLocaleDateString("mn-MN")}-с
+                    {i === 0 && <span className="ml-1 text-emerald-600 font-medium">(одоогийн)</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

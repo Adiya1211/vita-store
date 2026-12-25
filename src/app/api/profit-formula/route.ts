@@ -8,10 +8,23 @@ import { getSettings } from "@/lib/settings";
 // (Зарагдсан − (Хямдарсан + addend) × ханш × тоо) ÷ divisor, from огнооноос хойш
 export async function GET() {
   const s = await getSettings();
+  let history: { addend: number; divisor: number; effectiveFrom: string }[] = [];
+  try {
+    const rows = await prisma.profitFormulaVersion.findMany({
+      orderBy: { effectiveFrom: "desc" },
+      select: { addend: true, divisor: true, effectiveFrom: true },
+    });
+    history = rows.map((r) => ({
+      addend: r.addend,
+      divisor: r.divisor,
+      effectiveFrom: r.effectiveFrom.toISOString(),
+    }));
+  } catch { /* хүснэгт байхгүй */ }
   return NextResponse.json({
     addend: s.profitAddend,
     divisor: s.profitDivisor,
     from: s.sellerProfitFrom,
+    history,
   });
 }
 
@@ -51,5 +64,20 @@ export async function POST(req: NextRequest) {
     }),
   ]);
 
-  return NextResponse.json({ ok: true, addend: a, divisor: d, from: fromStr });
+  // Хувилбар үүсгэх: томьёо (addend/divisor) өөрчлөгдсөн тохиолдолд л.
+  // effectiveFrom = одоо → зөвхөн үүнээс хойш зарагдсан дээр шинэ томьёо үйлчилнэ.
+  let versioned = false;
+  try {
+    const latest = await prisma.profitFormulaVersion.findFirst({
+      orderBy: { effectiveFrom: "desc" },
+    });
+    if (!latest || latest.addend !== a || latest.divisor !== d) {
+      await prisma.profitFormulaVersion.create({
+        data: { addend: a, divisor: d, effectiveFrom: new Date() },
+      });
+      versioned = true;
+    }
+  } catch { /* хүснэгт байхгүй бол алгасна (migration ажиллуулаагүй) */ }
+
+  return NextResponse.json({ ok: true, addend: a, divisor: d, from: fromStr, versioned });
 }

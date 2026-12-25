@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { getSettings, computeSellerProfit, type AppSettings } from "@/lib/settings";
+import { getSettings, computeSellerProfit, getProfitFormulaVersions, type AppSettings } from "@/lib/settings";
 
 export interface SellerBalances {
   collected: number;        // PAID борлуулалтын нийт орлого
@@ -19,7 +19,7 @@ export async function getSellerBalances(
   excludePaymentId?: string
 ): Promise<SellerBalances> {
   const s = settings ?? (await getSettings());
-  const [sales, payments] = await Promise.all([
+  const [sales, payments, versions] = await Promise.all([
     prisma.sale.findMany({
       where: { soldById: userId },
       select: {
@@ -31,12 +31,13 @@ export async function getSellerBalances(
       where: { fromUserId: userId, ...(excludePaymentId ? { id: { not: excludePaymentId } } : {}) },
       select: { amount: true, profit: true, status: true },
     }),
+    getProfitFormulaVersions(),
   ]);
 
   const collected = sales
     .filter((x) => x.paymentType === "PAID")
     .reduce((a, x) => a + x.totalAmount, 0);
-  const earnedProfit = sales.reduce((a, x) => a + computeSellerProfit(x, s), 0);
+  const earnedProfit = sales.reduce((a, x) => a + computeSellerProfit(x, s, versions), 0);
 
   const approved = payments.filter((p) => p.status === "APPROVED");
   const active = payments.filter((p) => p.status === "APPROVED" || p.status === "PENDING");

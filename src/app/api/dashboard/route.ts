@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getSettings, computeSellerProfit } from "@/lib/settings";
+import { getSettings, computeSellerProfit, getProfitFormulaVersions } from "@/lib/settings";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -11,8 +11,8 @@ export async function GET() {
   const isAdmin = session.user.role === "ADMIN";
   const where = isAdmin ? {} : { assignedUserId: session.user.id };
 
-  // Бүх тохиргоо (ханш, томьёо, ашгийн эхлэх огноо)
-  const settings = await getSettings();
+  // Бүх тохиргоо (ханш, томьёо, ашгийн эхлэх огноо) + томьёоны хувилбарууд
+  const [settings, profitVersions] = await Promise.all([getSettings(), getProfitFormulaVersions()]);
   const audToMnt = settings.exchangeRate;
 
   // Сүүлийн 30 хоногийн борлуулалт (chart-д ашиглах)
@@ -95,7 +95,7 @@ export async function GET() {
   const creditAmount = creditSales.reduce((s: number, sale: SaleItem) => s + sale.totalAmount, 0);
 
   // Борлуулагчийн ашиг — shared helper (огноо, PAID, сөрөг→0 шалгалт дотор нь)
-  const saleSellerProfit = (s: SaleItem): number => computeSellerProfit(s, settings);
+  const saleSellerProfit = (s: SaleItem): number => computeSellerProfit(s, settings, profitVersions);
 
   const sellerProfit = sales.reduce((sum: number, s: SaleItem) => sum + saleSellerProfit(s), 0);
 

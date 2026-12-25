@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getSettings, computeSellerProfit } from "@/lib/settings";
+import { getSettings, computeSellerProfit, getProfitFormulaVersions } from "@/lib/settings";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const [users, sales, payments, settings] = await Promise.all([
+  const [users, sales, payments, settings, versions] = await Promise.all([
     prisma.user.findMany({ where: { role: "STAFF", isActive: true }, select: { id: true, name: true } }),
     prisma.sale.findMany({
       select: {
@@ -20,12 +20,13 @@ export async function GET() {
     }),
     prisma.payment.findMany({ select: { fromUserId: true, amount: true, profit: true, paidAt: true, status: true } }),
     getSettings(),
+    getProfitFormulaVersions(),
   ]);
 
   const summary = users.map((u) => {
     const uSales = sales.filter((s) => s.soldById === u.id);
     const collected = uSales.filter((s) => s.paymentType === "PAID").reduce((sum, s) => sum + s.totalAmount, 0);
-    const earnedProfit = Math.round(uSales.reduce((sum, s) => sum + computeSellerProfit(s, settings), 0));
+    const earnedProfit = Math.round(uSales.reduce((sum, s) => sum + computeSellerProfit(s, settings, versions), 0));
 
     const uPayments = payments.filter((p) => p.fromUserId === u.id);
     const approved = uPayments.filter((p) => p.status === "APPROVED");

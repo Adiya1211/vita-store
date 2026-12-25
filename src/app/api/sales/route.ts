@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity";
-import { getSettings, computeSellerProfit } from "@/lib/settings";
+import { getSettings, computeSellerProfit, getProfitFormulaVersions } from "@/lib/settings";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -12,7 +12,7 @@ export async function GET() {
   const isAdmin = session.user.role === "ADMIN";
   const where = isAdmin ? {} : { soldById: session.user.id };
 
-  const [sales, settings] = await Promise.all([
+  const [sales, settings, versions] = await Promise.all([
     prisma.sale.findMany({
       where,
       include: {
@@ -22,12 +22,13 @@ export async function GET() {
       orderBy: { soldAt: "desc" },
     }),
     getSettings(),
+    getProfitFormulaVersions(),
   ]);
 
   // Мөр бүрт борлуулагчийн ашгийг нэмж тооцно (нөхцөл хангаагүй бол 0)
   const withProfit = sales.map((s) => ({
     ...s,
-    sellerProfit: computeSellerProfit(s, settings),
+    sellerProfit: computeSellerProfit(s, settings, versions),
   }));
 
   return NextResponse.json(withProfit);
