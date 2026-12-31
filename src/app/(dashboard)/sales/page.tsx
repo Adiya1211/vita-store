@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { ShoppingCart, Banknote, CreditCard, Download, CheckCircle } from "lucide-react";
+import { ShoppingCart, Banknote, CreditCard, Download, CheckCircle, Pencil } from "lucide-react";
 import * as XLSX from "xlsx";
+import EditSaleModal from "@/components/EditSaleModal";
 
 interface Sale {
   id: string;
@@ -41,10 +42,11 @@ function SummaryCard({ icon: Icon, label, value, color }: {
   );
 }
 
-function SalesTable({ sales, updatingId, onMarkPaid }: {
+function SalesTable({ sales, updatingId, onMarkPaid, onEdit }: {
   sales: Sale[];
   updatingId: string | null;
   onMarkPaid: (id: string) => void;
+  onEdit: (sale: Sale) => void;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -64,6 +66,7 @@ function SalesTable({ sales, updatingId, onMarkPaid }: {
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Төлбөр</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Борлуулагчийн ашиг</TableHead>
             <TableHead className="text-xs font-semibold text-gray-500 uppercase">Тэмдэглэл</TableHead>
+            <TableHead className="text-xs font-semibold text-gray-500 uppercase text-right">Засах</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -125,6 +128,16 @@ function SalesTable({ sales, updatingId, onMarkPaid }: {
               <TableCell className="text-sm text-gray-500">
                 {sale.note || <span className="text-gray-300">—</span>}
               </TableCell>
+              <TableCell className="text-right">
+                <button
+                  onClick={() => onEdit(sale)}
+                  className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-lg border bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 text-gray-600 transition-colors"
+                  title="Засах"
+                >
+                  <Pencil size={12} />
+                  Засах
+                </button>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -138,13 +151,18 @@ export default function SalesPage() {
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Sale | null>(null);
 
   const isAdmin = session?.user?.role === "ADMIN";
 
-  useEffect(() => {
+  function loadSales() {
     fetch("/api/sales")
       .then((r) => r.json())
       .then((d) => { setSales(Array.isArray(d) ? d : []); setLoading(false); });
+  }
+
+  useEffect(() => {
+    loadSales();
   }, []);
 
   async function handleMarkPaid(id: string) {
@@ -257,7 +275,7 @@ export default function SalesPage() {
                 </div>
 
                 {/* Per-staff table */}
-                <SalesTable sales={userSales} updatingId={updatingId} onMarkPaid={handleMarkPaid} />
+                <SalesTable sales={userSales} updatingId={updatingId} onMarkPaid={handleMarkPaid} onEdit={setEditing} />
               </div>
             );
           })}
@@ -271,10 +289,16 @@ export default function SalesPage() {
             <SummaryCard icon={CreditCard}   label="Зээлийн тоо" value={`${creditCount}ш`}                           color={creditCount > 0 ? "bg-orange-400" : "bg-gray-300"} />
           </div>
           <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-            <SalesTable sales={sales} updatingId={updatingId} onMarkPaid={handleMarkPaid} />
+            <SalesTable sales={sales} updatingId={updatingId} onMarkPaid={handleMarkPaid} onEdit={setEditing} />
           </div>
         </div>
       )}
+
+      <EditSaleModal
+        sale={editing}
+        onClose={() => setEditing(null)}
+        onDone={() => { setEditing(null); loadSales(); }}
+      />
     </div>
   );
 }

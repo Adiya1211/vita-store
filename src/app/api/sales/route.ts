@@ -49,6 +49,79 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json(sale);
 }
 
+// Борлуулалтын бичлэг засах — админ бүгдийг, борлуулагч зөвхөн өөрийнхийг
+export async function PUT(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await req.json();
+  const { id, quantity, sellingPrice, actualPrice, bonus, paymentType, note, customerName, soldAt } = body;
+  if (!id) return NextResponse.json({ error: "ID дутуу байна" }, { status: 400 });
+
+  const existing = await prisma.sale.findUnique({ where: { id }, include: { product: true } });
+  if (!existing) return NextResponse.json({ error: "Борлуулалт олдсонгүй" }, { status: 404 });
+
+  const isAdmin = session.user.role === "ADMIN";
+  if (!isAdmin && existing.soldById !== session.user.id) {
+    return NextResponse.json({ error: "Зөвхөн өөрийн борлуулалтаа засах боломжтой" }, { status: 403 });
+  }
+
+  const newQty = quantity != null ? Number(quantity) : existing.quantity;
+  if (!Number.isFinite(newQty) || newQty < 1) {
+    return NextResponse.json({ error: "Тоо ширхэг 1-ээс их байх ёстой" }, { status: 400 });
+  }
+  const newSelling = sellingPrice != null ? Number(sellingPrice) : existing.sellingPrice;
+  const newActual = actualPrice != null ? Number(actualPrice) : existing.actualPrice;
+  if (!Number.isFinite(newActual) || newActual < 0) {
+    return NextResponse.json({ error: "Зарагдсан үнэ буруу байна" }, { status: 400 });
+  }
+  const newTotal = newActual * newQty;
+
+  // Тоо ширхэг өөрчлөгдвөл тухайн барааны үлдэгдлийг зөрүүгээр нь тохируулна
+  const product = existing.product;
+  const delta = newQty - existing.quantity; // + бол илүү зарсан → нөөцөөс нэмж хасна
+  const newStock = product.quantity - delta;
+  if (delta !== 0 && newStock < 0) {
+    return NextResponse.json({ error: `Нөөц хүрэлцэхгүй (одоогийн үлдэгдэл ${product.quantity}ш)` }, { status: 400 });
+  }
+
+  const saleUpdate = prisma.sale.update({
+    where: { id },
+    data: {
+      quantity: newQty,
+      sellingPrice: newSelling,
+      actualPrice: newActual,
+      totalAmount: newTotal,
+      bonus: bonus != null && bonus !== "" ? Number(bonus) : null,
+      paymentType: paymentType === "CREDIT" ? "CREDIT" : "PAID",
+      note: note || null,
+      customerName: customerName || null,
+      ...(soldAt ? { soldAt: new Date(soldAt) } : {}),
+    },
+  });
+
+  const [sale] = delta !== 0
+    ? await prisma.$transaction([
+        saleUpdate,
+        prisma.product.update({
+          where: { id: product.id },
+          data: { quantity: newStock, totalPrice: product.costPrice * newStock },
+        }),
+      ])
+    : await prisma.$transaction([saleUpdate]);
+
+  await logActivity({
+    action: "EDITED",
+    description: `"${product.brand} ${product.name}" борлуулалт засагдлаа — Зарагдсан үнэ ₮${newActual.toLocaleString("mn-MN")}, ${newQty}ш`,
+    userId: session.user.id,
+    userName: session.user.name ?? "Хэрэглэгч",
+    productId: product.id,
+    productName: `${product.brand} ${product.name}`,
+  });
+
+  return NextResponse.json(sale);
+}
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
