@@ -591,9 +591,58 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Product table */}
+          {/* Product list */}
           <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile: карт хэлбэр */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {productsLoading ? (
+                <div className="text-center py-10 text-gray-400 text-sm">Уншиж байна...</div>
+              ) : pagedProducts.length === 0 ? (
+                <div className="text-center py-10 text-gray-400 text-sm">Бараа байхгүй</div>
+              ) : (
+                pagedProducts.map((p) => (
+                  <div key={p.id} className="p-4 flex gap-3">
+                    <ImageGallery imageUrl={p.imageUrl} productName={p.name} />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-gray-800 min-w-0">
+                          {p.brand}
+                          {p.dosage && <span className="text-gray-400 font-normal text-xs ml-1">{p.dosage}</span>}
+                        </p>
+                        {p.status === "APPROVED"
+                          ? <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 shrink-0">Зөвшөөрсөн</span>
+                          : <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 shrink-0">Хүлээгдэж буй</span>}
+                      </div>
+                      <p className="text-sm text-gray-600 line-clamp-2">{p.name}</p>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-500">Үлдэгдэл: <span className="font-mono text-gray-700">{p.quantity}</span></span>
+                        <span className="font-mono text-gray-800 font-medium">₮{p.sellingPrice.toLocaleString("mn-MN")}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        {p.status === "APPROVED" && (
+                          <button onClick={() => setSaleProduct(p)} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-50 active:bg-green-100 text-green-700 text-xs font-semibold transition-colors">
+                            <ShoppingCart size={12} /> Зарах
+                          </button>
+                        )}
+                        {p.status === "PENDING" && p.assignedTo?.id === session?.user?.id && (
+                          <button onClick={() => handleApprove(p._ids ?? [p.id])} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 active:bg-teal-100 text-teal-700 text-xs font-semibold transition-colors">
+                            <CheckCircle2 size={12} /> Approve
+                          </button>
+                        )}
+                        <button onClick={() => setBrochureProduct(p)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-gray-500 active:bg-amber-50 text-xs transition-colors">
+                          <FileText size={12} /> Танилцуулга
+                        </button>
+                        <button onClick={() => setTransferProduct(p)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-gray-500 active:bg-blue-50 text-xs transition-colors">
+                          <ArrowLeftRight size={12} /> Шилжүүлэх
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            {/* Desktop: хүснэгт */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50/50 border-b">

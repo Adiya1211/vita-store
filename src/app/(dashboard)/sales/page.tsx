@@ -49,7 +49,70 @@ function SalesTable({ sales, updatingId, onMarkPaid, onEdit }: {
   onEdit: (sale: Sale) => void;
 }) {
   return (
-    <div className="overflow-x-auto">
+    <>
+    {/* Mobile: карт хэлбэр */}
+    <div className="md:hidden divide-y divide-gray-100">
+      {sales.map((sale, idx) => (
+        <div key={sale.id} className="p-4 space-y-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-800 truncate">
+                {sale.product.brand}
+                {sale.product.dosage && <span className="text-gray-400 font-normal text-xs ml-1">{sale.product.dosage}</span>}
+              </p>
+              <p className="text-sm text-gray-600 line-clamp-2">{sale.product.name}</p>
+            </div>
+            <span className="text-xs text-gray-400 whitespace-nowrap shrink-0">
+              {new Date(sale.soldAt).toLocaleDateString("mn-MN")}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-gray-500">
+              {sale.quantity}ш × ₮{sale.actualPrice.toLocaleString("mn-MN")}
+              {sale.actualPrice !== sale.sellingPrice && (
+                <span className="text-gray-300 line-through ml-1">₮{sale.sellingPrice.toLocaleString("mn-MN")}</span>
+              )}
+            </span>
+            <span className="text-base font-bold text-green-700">₮{sale.totalAmount.toLocaleString("mn-MN")}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {sale.paymentType === "PAID" ? (
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700">Төлөгдсөн</span>
+            ) : (
+              <button
+                onClick={() => onMarkPaid(sale.id)}
+                disabled={updatingId === sale.id}
+                className="flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 active:bg-green-100 transition-colors disabled:opacity-50"
+              >
+                <CheckCircle size={11} />
+                {updatingId === sale.id ? "..." : "Зээл — төлөгдсөн болгох"}
+              </button>
+            )}
+            {sale.bonus ? (
+              <span className="text-xs text-amber-600 font-medium">Бонус ₮{sale.bonus.toLocaleString("mn-MN")}</span>
+            ) : null}
+            {sale.sellerProfit > 0 && (
+              <span className="text-xs text-indigo-600 font-medium">Ашиг ₮{sale.sellerProfit.toLocaleString("mn-MN")}</span>
+            )}
+          </div>
+
+          {sale.note && <p className="text-xs text-gray-500">{sale.note}</p>}
+
+          <button
+            onClick={() => onEdit(sale)}
+            className="w-full flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-lg border bg-white active:bg-indigo-50 text-gray-600 transition-colors"
+          >
+            <Pencil size={13} />
+            Засах
+          </button>
+        </div>
+      ))}
+    </div>
+
+    {/* Desktop: хүснэгт */}
+    <div className="hidden md:block overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow className="bg-gray-50/50">
@@ -143,6 +206,7 @@ function SalesTable({ sales, updatingId, onMarkPaid, onEdit }: {
         </TableBody>
       </Table>
     </div>
+    </>
   );
 }
 
