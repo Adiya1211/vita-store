@@ -40,7 +40,7 @@ export default function LoginPage() {
       {/* Left panel */}
       <div className="hidden lg:flex w-1/2 bg-gray-950 flex-col justify-between p-12">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-blue-500 rounded-xl flex items-center justify-center">
+          <div className="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center">
             <LayoutGrid size={18} className="text-white" />
           </div>
           <span className="text-white font-bold text-lg">VitaStore</span>
@@ -60,7 +60,7 @@ export default function LoginPage() {
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-2.5 mb-8">
-            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-emerald-500 rounded-lg flex items-center justify-center">
               <LayoutGrid size={15} className="text-white" />
             </div>
             <span className="font-bold text-gray-900">VitaStore</span>

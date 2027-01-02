@@ -700,7 +700,7 @@ export default function DashboardPage() {
                     <button
                       key={p}
                       onClick={() => setCurrentPage(p as number)}
-                      className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors ${currentPage === p ? "bg-gray-900 text-white" : "border hover:bg-gray-50"}`}
+                      className={`w-8 h-8 rounded-lg text-xs font-medium transition-colors ${currentPage === p ? "bg-primary text-primary-foreground" : "border hover:bg-gray-50"}`}
                     >{p}</button>
                   ))
                 }

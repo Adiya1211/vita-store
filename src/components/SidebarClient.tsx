@@ -47,7 +47,7 @@ function SidebarContent({
       {/* Logo */}
       <div className="px-5 py-5 border-b border-gray-800 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+          <div className="w-8 h-8 bg-emerald-500 rounded-lg flex items-center justify-center">
             <LayoutGrid size={16} className="text-white" />
           </div>
           <div>
@@ -80,7 +80,7 @@ function SidebarContent({
             className={cn(
               "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all",
               pathname === href
-                ? "bg-blue-600 text-white font-medium shadow-sm"
+                ? "bg-emerald-600 text-white font-medium shadow-sm"
                 : "text-gray-400 hover:text-white hover:bg-gray-800"
             )}
           >
@@ -102,7 +102,7 @@ function SidebarContent({
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all",
                   pathname === href
-                    ? "bg-blue-600 text-white font-medium"
+                    ? "bg-emerald-600 text-white font-medium"
                     : "text-gray-400 hover:text-white hover:bg-gray-800"
                 )}
               >
@@ -171,7 +171,7 @@ export default function SidebarClient({ role, userName }: Props) {
       {/* Mobile top bar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 h-14 bg-gray-950 border-b border-gray-800">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-blue-500 rounded-lg flex items-center justify-center">
+          <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center">
             <LayoutGrid size={14} className="text-white" />
           </div>
           <span className="text-white font-bold text-sm">VitaStore</span>
