@@ -78,6 +78,30 @@ model Product {
   @@index([shipmentId])
 }
 
+// Шилжүүлгийн түүх — хэнээс хэн рүү, хэдэн ширхэг, хэзээ.
+// groupKey-ээр нэг витаминыг (бар код эсвэл brand||name||dosage) бүлэглэж урсгал харуулна.
+// from/to нэрийг denormalize хийж хадгална (хэрэглэгч устсан ч түүх тод байх).
+model ProductTransfer {
+  id         String   @id @default(cuid())
+  groupKey   String   // бар код эсвэл brand||name||dosage
+  productId  String   // шилжүүлсэн эх мөрийн id (хуваагдвал өөрчлөгдөж болно)
+  brand      String
+  name       String
+  dosage     String?
+  fromUserId String?  // null = агуулах/хуваарилагдаагүй
+  fromName   String?
+  toUserId   String?  // null = хуваарилагдаагүй
+  toName     String?
+  quantity   Int
+  note       String?
+  byUserId   String   // үйлдлийг хийсэн хэрэглэгч
+  byName     String
+  createdAt  DateTime @default(now())
+
+  @@index([groupKey])
+  @@index([createdAt])
+}
+
 model FieldConfig {
   id             String    @id @default(cuid())
   fieldKey       String    @unique

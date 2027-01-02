@@ -17,8 +17,9 @@ import ImageGallery from "@/components/ImageGallery";
 import SaleModal from "@/components/SaleModal";
 import TransferModal from "@/components/TransferModal";
 import BrochureCard from "@/components/BrochureCard";
-import { ArrowLeftRight, FileText, X, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { ArrowLeftRight, FileText, X, ChevronUp, ChevronDown, ChevronsUpDown, History } from "lucide-react";
 import BarcodeScanButton from "@/components/BarcodeScanButton";
+import ProductHistoryModal, { type HistoryProduct } from "@/components/ProductHistoryModal";
 
 /* ─── Types ─────────────────────────────────────────────── */
 interface UserStat {
@@ -40,7 +41,7 @@ interface DashboardData {
 interface Product {
   id: string; sequenceNumber: number; status: "PENDING" | "APPROVED";
   brand: string; name: string; dosage: string | null; quantity: number;
-  barcode: string | null; imageUrl: string | null; registeredAt?: string;
+  barcode: string | null; imageUrl: string | null; registeredAt?: string; updatedAt?: string;
   store?: string | null; costPrice?: number; discountedPrice?: number | null; totalPrice?: number;
   sellingPrice: number; shipment: { id: string; name: string } | null;
   assignedTo: { id: string; name: string } | null;
@@ -119,6 +120,7 @@ export default function DashboardPage() {
   const [selectedShipmentId, setSelectedShipmentId] = useState("ALL");
   const [saleProduct, setSaleProduct] = useState<Product | null>(null);
   const [transferProduct, setTransferProduct] = useState<Product | null>(null);
+  const [historyProduct, setHistoryProduct] = useState<HistoryProduct | null>(null);
   const [brochureProduct, setBrochureProduct] = useState<Product | null>(null);
   const [users, setUsers] = useState<{ id: string; name: string }[]>([]);
   const [selectedBrand, setSelectedBrand] = useState("ALL");
@@ -635,6 +637,9 @@ export default function DashboardPage() {
                         <button onClick={() => setTransferProduct(p)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-gray-500 active:bg-blue-50 text-xs transition-colors">
                           <ArrowLeftRight size={12} /> Шилжүүлэх
                         </button>
+                        <button onClick={() => setHistoryProduct({ barcode: p.barcode, brand: p.brand, name: p.name, dosage: p.dosage })} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-gray-500 active:bg-emerald-50 text-xs transition-colors">
+                          <History size={12} /> Түүх
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -716,6 +721,13 @@ export default function DashboardPage() {
                             >
                               <ArrowLeftRight size={14} />
                             </button>
+                            <button
+                              onClick={() => setHistoryProduct({ barcode: p.barcode, brand: p.brand, name: p.name, dosage: p.dosage })}
+                              className="p-1.5 rounded-lg hover:bg-emerald-50 text-gray-300 hover:text-emerald-500 transition-colors"
+                              title="Шилжүүлгийн түүх"
+                            >
+                              <History size={14} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -784,6 +796,10 @@ export default function DashboardPage() {
         users={users}
         onClose={() => setTransferProduct(null)}
         onDone={() => { setTransferProduct(null); loadProducts(); }}
+      />
+      <ProductHistoryModal
+        product={historyProduct}
+        onClose={() => setHistoryProduct(null)}
       />
     </div>
   );

@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Plus, Search, Pencil, Trash2, ArrowLeftRight, CheckCircle, Ship, Copy, ShoppingCart, RefreshCw, FileText, Download, X, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, ArrowLeftRight, CheckCircle, Ship, Copy, ShoppingCart, RefreshCw, FileText, Download, X, ChevronUp, ChevronDown, ChevronsUpDown, History } from "lucide-react";
+import ProductHistoryModal, { type HistoryProduct } from "@/components/ProductHistoryModal";
 import BarcodeScanButton from "@/components/BarcodeScanButton";
 import ExchangeRateBadge from "@/components/ExchangeRateBadge";
 import PriceFormulaBadge from "@/components/PriceFormulaBadge";
@@ -33,6 +34,7 @@ interface Product {
   sequenceNumber: number;
   status: ProductStatus;
   registeredAt: string;
+  updatedAt: string;
   store: string | null;
   brand: string;
   name: string;
@@ -71,7 +73,14 @@ const COLUMN_FIELD_MAP: { fieldKey: string; label: string; render: (p: Product) 
     ),
   },
   { fieldKey: "sequenceNumber", label: "#", render: () => null },
-  { fieldKey: "registeredAt", label: "Огноо", render: (p) => new Date(p.registeredAt).toLocaleDateString("mn-MN") },
+  { fieldKey: "registeredAt", label: "Огноо", render: (p) => (
+    <div className="leading-tight whitespace-nowrap">
+      <div>{new Date(p.registeredAt).toLocaleDateString("mn-MN")}</div>
+      {p.updatedAt && new Date(p.updatedAt).toDateString() !== new Date(p.registeredAt).toDateString() && (
+        <div className="text-[11px] text-gray-400">Шинэчилсэн: {new Date(p.updatedAt).toLocaleDateString("mn-MN")}</div>
+      )}
+    </div>
+  ) },
   { fieldKey: "store", label: "Дэлгүүр", render: (p) => p.store ?? "—" },
   { fieldKey: "brand", label: "Брэнд", render: (p) => <span className="font-medium">{p.brand}</span> },
   { fieldKey: "name", label: "Нэр", render: (p) => p.name },
@@ -113,6 +122,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [transferProduct, setTransferProduct] = useState<Product | null>(null);
+  const [historyProduct, setHistoryProduct] = useState<HistoryProduct | null>(null);
   const [shipProduct, setShipProduct] = useState<Product | null>(null);
   const [saleProduct, setSaleProduct] = useState<Product | null>(null);
   const [users, setUsers] = useState<{ id: string; name: string }[]>([]);
@@ -636,6 +646,13 @@ export default function ProductsPage() {
                         </button>
                       )}
                       <button
+                        className="p-1.5 rounded-lg hover:bg-emerald-50 text-gray-300 hover:text-emerald-500 transition-colors"
+                        title="Шилжүүлгийн түүх"
+                        onClick={() => setHistoryProduct({ barcode: p.barcode, brand: p.brand, name: p.name, dosage: p.dosage })}
+                      >
+                        <History size={14} />
+                      </button>
+                      <button
                         className="p-1.5 rounded-lg hover:bg-purple-50 text-gray-300 hover:text-purple-500 transition-colors"
                         title="Танилцуулга үүсгэх"
                         onClick={() => setBrochureProduct(p)}
@@ -717,6 +734,10 @@ export default function ProductsPage() {
         users={users}
         onClose={() => setTransferProduct(null)}
         onDone={() => { setTransferProduct(null); loadProducts(); }}
+      />
+      <ProductHistoryModal
+        product={historyProduct}
+        onClose={() => setHistoryProduct(null)}
       />
       <ShipmentModal
         product={shipProduct}

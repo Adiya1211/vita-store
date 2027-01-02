@@ -33,6 +33,17 @@ export async function POST(req: NextRequest) {
     const assignedUserId = toUserId && toUserId !== "none" ? toUserId : null;
     const transferNote = note?.trim() || null;
 
+    // Шилжүүлгийн түүхэнд зориулж: хэнээс (одоогийн эзэмшигч) хэн рүү, нэрсийн хамт
+    const fromUserId = products[0].assignedUserId ?? null;
+    const nameIds = [fromUserId, assignedUserId].filter((x): x is string => !!x);
+    const usersMap = new Map<string, string>(
+      nameIds.length
+        ? (await prisma.user.findMany({ where: { id: { in: nameIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name])
+        : []
+    );
+    const ref = products[0];
+    const groupKey = ref.barcode ? ref.barcode : `${ref.brand}||${ref.name}||${ref.dosage ?? ""}`;
+
     // Бага үлдэгдэлтэй мөрийг эхэлж бүтнээр нь шилжүүлж, хуваахыг багасгана
     const sorted = [...products].sort((a, b) => a.quantity - b.quantity);
 
@@ -89,6 +100,28 @@ export async function POST(req: NextRequest) {
         remaining = 0;
       }
     }
+
+    // Шилжүүлгийн түүх (нэг үйлдэл = нэг бичлэг)
+    ops.push(
+      prisma.productTransfer.create({
+        data: {
+          id: crypto.randomUUID(),
+          groupKey,
+          productId: ref.id,
+          brand: ref.brand,
+          name: ref.name,
+          dosage: ref.dosage,
+          fromUserId,
+          fromName: fromUserId ? usersMap.get(fromUserId) ?? null : null,
+          toUserId: assignedUserId,
+          toName: assignedUserId ? usersMap.get(assignedUserId) ?? null : null,
+          quantity,
+          note: transferNote,
+          byUserId: session.user.id,
+          byName: session.user.name ?? "",
+        },
+      })
+    );
 
     await prisma.$transaction(ops);
 
