@@ -101,9 +101,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Шилжүүлгийн түүх (нэг үйлдэл = нэг бичлэг)
-    ops.push(
-      prisma.productTransfer.create({
+    await prisma.$transaction(ops);
+
+    // Шилжүүлгийн түүх — ТУСДАА, блоклохгүй. Хүснэгт байхгүй/алдаа гарсан ч
+    // шилжүүлэг амжилттай хэвээр (түүх бол хоёрдогч).
+    try {
+      await prisma.productTransfer.create({
         data: {
           id: crypto.randomUUID(),
           groupKey,
@@ -120,10 +123,10 @@ export async function POST(req: NextRequest) {
           byUserId: session.user.id,
           byName: session.user.name ?? "",
         },
-      })
-    );
-
-    await prisma.$transaction(ops);
+      });
+    } catch (e) {
+      console.error("[transfer] түүх бичиж чадсангүй (хүснэгт байхгүй?):", e);
+    }
 
     return NextResponse.json({ ok: true, transferred: quantity });
   } catch (err) {
