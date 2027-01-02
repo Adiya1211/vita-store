@@ -72,6 +72,10 @@ model Product {
   shipment        Shipment? @relation(fields: [shipmentId], references: [id])
   shipmentId      String?
   sales           Sale[]
+
+  @@index([status])
+  @@index([assignedUserId])
+  @@index([shipmentId])
 }
 
 model FieldConfig {
@@ -136,6 +140,10 @@ model Sale {
   customerName    String?
   soldAt          DateTime    @default(now())
   createdAt       DateTime    @default(now())
+
+  @@index([soldById])
+  @@index([soldAt])
+  @@index([productId])
 }
 
 model ActivityLog {
@@ -147,6 +155,8 @@ model ActivityLog {
   productId   String?
   productName String?
   createdAt   DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model Notification {
@@ -157,6 +167,8 @@ model Notification {
   body      String
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
 }
 
 enum PaymentStatus {
@@ -176,6 +188,9 @@ model Payment {
   createdAt     DateTime      @default(now())
   status        PaymentStatus @default(PENDING)
   rejectionNote String?
+
+  @@index([fromUserId])
+  @@index([status])
 }
 
 model ProductBrochure {
