@@ -12,14 +12,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 interface User {
   id: string;
   name: string;
@@ -129,17 +121,16 @@ export default function TransferModal({ product, users, onClose, onDone }: Props
           {/* Хэнрүү */}
           <div className="space-y-1">
             <Label>Хэнрүү шилжүүлэх</Label>
-            <Select value={toUserId} onValueChange={(v) => setToUserId(v ?? "none")}>
-              <SelectTrigger>
-                <SelectValue placeholder="Борлуулагч сонгох" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">— Хуваарилаагүй —</SelectItem>
-                {users.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <select
+              value={toUserId}
+              onChange={(e) => setToUserId(e.target.value)}
+              className="w-full border rounded-lg px-3 h-10 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200"
+            >
+              <option value="none">— Хуваарилаагүй —</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
           </div>
 
           {/* Тайлбар */}
